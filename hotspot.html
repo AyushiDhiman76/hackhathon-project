@@ -1,0 +1,367 @@
+<back>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Hotspots Map – AirGuard Dehradun</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(to bottom, #f0f9ff, #e0f2fe);
+      color: #1e293b;
+      min-height: 100vh;
+    }
+    .card {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+      padding: 1.5rem;
+      transition: all 0.3s ease;
+    }
+    .card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 20px 35px rgba(0,0,0,0.15);
+    }
+    .tab-button {
+      padding: 0.75rem 1.5rem;
+      font-weight: 600;
+      border-radius: 12px;
+      transition: all 0.3s;
+      background: #f8fafc;
+    }
+    .tab-button.active {
+      background: linear-gradient(to right, #3b82f6, #2563eb);
+      color: white;
+      box-shadow: 0 4px 15px rgba(59, 130, 235, 0.4);
+    }
+    .tab-button:hover:not(.active) {
+      background: #dbeafe;
+      color: #2563eb;
+    }
+    #map {
+      height: 520px;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+      transition: filter 0.3s;
+    }
+    .legend {
+      background: white;
+      padding: 10px;
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      font-size: 12px;
+      line-height: 18px;
+    }
+    .legend i {
+      width: 18px;
+      height: 18px;
+      float: left;
+      margin-right: 8px;
+      opacity: 0.8;
+    }
+    .filter-btn {
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+    .filter-btn.active {
+      background: #3b82f6;
+      color: white;
+    }
+    .filter-btn:hover:not(.active) {
+      background: #e0e7ff;
+    }
+    .hotspot-item {
+      padding: 1rem;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    .hotspot-item:last-child {
+      border-bottom: none;
+    }
+    .intensity-bar {
+      height: 6px;
+      border-radius: 3px;
+      background: #e5e7eb;
+      overflow: hidden;
+    }
+    .intensity-fill {
+      height: 100%;
+      transition: width 0.5s ease;
+    }
+    .no-result {
+      text-align: center;
+      padding: 2rem;
+      color: #6b7280;
+      font-style: italic;
+    }
+  </style>
+</head>
+
+<body class="min-h-screen">
+
+  <!-- Header -->
+  <header class="bg-gradient-to-r from-blue-600 to-blue-800 text-white shadow-xl">
+    <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+      <div class="flex items-center space-x-3">
+        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/>
+        </svg>
+        <h1 class="text-xl font-bold">AirGuard Dehradun</h1>
+      </div>
+      <div class="text-sm text-right">
+        <div id="live-clock" class="font-mono font-semibold"></div>
+        <div class="text-xs opacity-90">Hotspots Map</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main -->
+  <div class="max-w-7xl mx-auto px-4 pt-6 pb-12">
+
+    <!-- Navigation -->
+    <div class="flex flex-wrap gap-3 p-3 bg-white rounded-2xl shadow-lg mb-8">
+      <button onclick="location.href='dashboard.html'" class="tab-button">Dashboard</button>
+      <button onclick="location.href='hotspots.html'" class="tab-button active">Hotspots</button>
+      <button onclick="location.href='report.html'" class="tab-button">Report</button>
+      <button onclick="location.href='awareness.html'" class="tab-button">Awareness</button>
+      <button onclick="location.href='signup.html'" class="tab-button">Sign Up</button>
+      <button onclick="location.href='analytics.html'" class="tab-button">Analytics</button>
+    </div>
+
+    <!-- Theme Toggle -->
+    <button id="theme-toggle" class="fixed bottom-6 right-6 bg-gray-800 text-white p-4 rounded-full shadow-xl hover:scale-110 transition">
+      Moon
+    </button>
+
+    <!-- Controls -->
+    <div class="card mb-6 p-4 flex flex-col md:flex-row gap-4 items-center justify-between">
+      <div class="flex gap-2 flex-wrap">
+        <button class="filter-btn active" data-type="all">All</button>
+        <button class="filter-btn" data-type="Pending">Pending</button>
+        <button class="filter-btn" data-type="In Progress">In Progress</button>
+        <button class="filter-btn" data-type="Resolved">Resolved</button>
+      </div>
+      <div class="relative w-full md:w-80">
+        <input type="text" id="search-map" placeholder="Search location (e.g. Gandhi Park)..." class="w-full px-4 py-3 pl-10 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <svg class="absolute left-3 top-3.5 w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Map -->
+    <div id="map"></div>
+
+    <!-- Legend -->
+    <div class="mt-4 flex justify-center">
+      <div class="legend">
+        <div><i style="background:#10b981"></i> Low Pollution</div>
+        <div><i style="background:#fbbf24"></i> Moderate</div>
+        <div><i style="background:#ef4444"></i> High</div>
+      </div>
+    </div>
+
+    <!-- Top 5 Hotspots -->
+    <div class="mt-10 card">
+      <h2 class="text-xl font-bold mb-5 flex items-center">
+        <svg class="w-6 h-6 mr-2 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+        </svg>
+        Top 5 Pollution Hotspots
+      </h2>
+      <div id="top-hotspots"></div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+  <script>
+    // DATA
+    const reports = [
+      { id: 'r1', location: 'Gandhi Park', desc: 'Heavy smoke from waste burning.', status: 'Pending', lat: 30.3175, lng: 78.0322, intensity: 0.95 },
+      { id: 'r2', location: 'Clock Tower', desc: 'Traffic causing thick smog.', status: 'In Progress', lat: 30.3188, lng: 78.0312, intensity: 0.85 },
+      { id: 'r3', location: 'Rajpur Road', desc: 'Construction dust cloud.', status: 'Resolved', lat: 30.3341, lng: 78.0562, intensity: 0.30 },
+      { id: 'r4', location: 'Doon University', desc: 'Open waste burning near campus.', status: 'Pending', lat: 30.3228, lng: 78.0561, intensity: 0.98 },
+      { id: 'r5', location: 'ISBT Dehradun', desc: 'Heavy vehicle emissions.', status: 'In Progress', lat: 30.3100, lng: 78.0500, intensity: 0.80 },
+      { id: 'r6', location: 'Mussoorie Road', desc: 'Tourist traffic jam.', status: 'Pending', lat: 30.3500, lng: 78.0700, intensity: 0.75 },
+      { id: 'r7', location: 'Paltan Bazaar', desc: 'Market waste burning.', status: 'Pending', lat: 30.3250, lng: 78.0400, intensity: 0.90 },
+      { id: 'r8', location: 'Prem Nagar', desc: 'Industrial fumes.', status: 'In Progress', lat: 30.3000, lng: 78.0000, intensity: 0.88 }
+    ];
+
+    // LIVE CLOCK
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('live-clock').textContent = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // MAP
+    let map, heatLayer, markers = [], currentData = [...reports];
+
+    function initMap() {
+      map = L.map('map').setView([30.3165, 78.0322], 12);
+
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap'
+      }).addTo(map);
+
+      updateHeatmap(reports);
+      addMarkers(reports);
+      updateTopHotspots();
+    }
+
+    function updateHeatmap(data) {
+      if (heatLayer) map.removeLayer(heatLayer);
+      const points = data.map(r => [r.lat, r.lng, r.intensity]);
+      heatLayer = L.heatLayer(points, {
+        radius: 30,
+        blur: 20,
+        maxZoom: 17,
+        gradient: { 0.4: '#10b981', 0.65: '#fbbf24', 1: '#ef4444' }
+      }).addTo(map);
+    }
+
+    function addMarkers(data) {
+      markers.forEach(m => map.removeLayer(m));
+      markers = [];
+
+      data.forEach(r => {
+        const color = r.status === 'Resolved' ? '#10b981' : r.status === 'Pending' ? '#ef4444' : '#3b82f6';
+        const icon = L.divIcon({
+          className: 'custom-marker',
+          html: `<div style="background:${color};width:16px;height:16px;border-radius:50%;border:3px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.4);"></div>`,
+          iconSize: [22, 22],
+          iconAnchor: [11, 11]
+        });
+
+        const marker = L.marker([r.lat, r.lng], { icon })
+          .bindPopup(`
+            <div class="p-3 max-w-xs">
+              <h3 class="font-bold text-sm">${r.location}</h3>
+              <p class="text-xs text-gray-600 mt-1">${r.desc}</p>
+              <p class="text-xs font-medium mt-2 ${r.status === 'Resolved' ? 'text-green-600' : r.status === 'Pending' ? 'text-red-600' : 'text-blue-600'}">
+                ${r.status} • ${(r.intensity * 100).toFixed(0)}%
+              </p>
+            </div>
+          `)
+          .addTo(map);
+
+        markers.push(marker);
+      });
+    }
+
+    // FILTER
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        applyFilters();
+      });
+    });
+
+    // SEARCH WITH ZOOM + FEEDBACK
+    let searchTimeout;
+    document.getElementById('search-map').addEventListener('input', (e) => {
+      clearTimeout(searchTimeout);
+      searchTimeout = setTimeout(() => {
+        applyFilters();
+      }, 300);
+    });
+
+    function applyFilters() {
+      const query = document.getElementById('search-map').value.trim().toLowerCase();
+      const status = document.querySelector('.filter-btn.active').dataset.type;
+
+      let filtered = reports;
+      if (status !== 'all') {
+        filtered = filtered.filter(r => r.status === status);
+      }
+      if (query) {
+        filtered = filtered.filter(r => r.location.toLowerCase().includes(query));
+      }
+
+      currentData = filtered;
+      updateHeatmap(currentData);
+      addMarkers(currentData);
+      updateTopHotspots();
+
+      // ZOOM TO FIRST RESULT
+      if (currentData.length > 0) {
+        const first = currentData[0];
+        map.setView([first.lat, first.lng], 15, { animate: true });
+        setTimeout(() => {
+          const marker = markers.find(m => 
+            Math.abs(m.getLatLng().lat - first.lat) < 0.0001 && 
+            Math.abs(m.getLatLng().lng - first.lng) < 0.0001
+          );
+          if (marker) marker.openPopup();
+        }, 600);
+      } else {
+        // NO RESULT FEEDBACK
+        document.getElementById('top-hotspots').innerHTML = '<p class="no-result">No hotspots found for your search.</p>';
+      }
+    }
+
+    // TOP 5
+    function updateTopHotspots() {
+      const sorted = [...currentData].sort((a, b) => b.intensity - a.intensity).slice(0, 5);
+      const container = document.getElementById('top-hotspots');
+      if (sorted.length === 0) {
+        container.innerHTML = '<p class="no-result">No hotspots match your filters.</p>';
+        return;
+      }
+      container.innerHTML = sorted.map((r, i) => `
+        <div class="hotspot-item flex items-center justify-between">
+          <div class="flex items-center space-x-3">
+            <span class="text-lg font-bold text-gray-400 w-6">${i + 1}</span>
+            <div>
+              <p class="font-semibold text-gray-800">${r.location}</p>
+              <p class="text-xs text-gray-500">${r.status} • ${r.desc}</p>
+            </div>
+          </div>
+          <div class="text-right">
+            <p class="text-sm font-bold text-gray-700">${(r.intensity * 100).toFixed(0)}%</p>
+            <div class="intensity-bar w-20 mt-1">
+              <div class="intensity-fill" style="width:${r.intensity * 100}%;background:${r.intensity > 0.7 ? '#ef4444' : r.intensity > 0.5 ? '#f59e0b' : '#10b981'};"></div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // THEME (NO GLITCH)
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      const isDark = !document.body.classList.contains('dark-mode');
+      document.body.style.background = isDark 
+        ? 'linear-gradient(to bottom, #111827, #1f2937)' 
+        : 'linear-gradient(to bottom, #f0f9ff, #e0f2fe)';
+      document.body.classList.toggle('dark-mode', isDark);
+      localStorage.setItem('theme', isDark ? 'dark' : 'light');
+      document.getElementById('theme-toggle').textContent = isDark ? 'Sun' : 'Moon';
+
+      setTimeout(() => {
+        map.getContainer().style.filter = isDark ? 'invert(1) hue-rotate(180deg) brightness(0.95)' : 'none';
+        map.invalidateSize();
+      }, 100);
+    });
+
+    // INIT
+    (function () {
+      const saved = localStorage.getItem('theme');
+      if (saved === 'dark') {
+        document.body.style.background = 'linear-gradient(to bottom, #111827, #1f2937)';
+        document.body.classList.add('dark-mode');
+        document.getElementById('theme-toggle').textContent = 'Sun';
+      }
+      initMap();
+    })();
+  </script>
+</body>
+</html>

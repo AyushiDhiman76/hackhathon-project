@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Dashboard – AirGuard Dehradun</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(to bottom, #f0f9ff, #e0f2fe);
+      color: #1e293b;
+      min-height: 100vh;
+    }
+    .card {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+      padding: 1.5rem;
+      transition: all 0.3s ease;
+    }
+    .card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 20px 35px rgba(0,0,0,0.15);
+    }
+    .tab-button {
+      padding: 0.75rem 1.5rem;
+      font-weight: 600;
+      border-radius: 12px;
+      transition: all 0.3s;
+      background: #f8fafc;
+    }
+    .tab-button.active {
+      background: linear-gradient(to right, #3b82f6, #2563eb);
+      color: white;
+      box-shadow: 0 4px 15px rgba(59, 130, 235, 0.4);
+    }
+    .tab-button:hover:not(.active) {
+      background: #dbeafe;
+      color: #2563eb;
+    }
+    .report-card {
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 1.25rem;
+      background: #fdfdfd;
+    }
+    .priority-high { background: #ef4444; color: white; font-weight: 600; }
+    .priority-med  { background: #f59e0b; color: white; font-weight: 600; }
+    .priority-low  { background: #94a3b8; color: white; font-weight: 600; }
+    .expand-content {
+      margin-top: 1rem;
+      padding: 1rem;
+      background: #f8fafc;
+      border-radius: 12px;
+      border: 1px dashed #cbd5e1;
+    }
+    .mini-map {
+      height: 140px;
+      border-radius: 10px;
+      background: #f1f5f9;
+    }
+    .aqi-circle {
+      width: 110px;
+      height: 110px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.8rem;
+      font-weight: bold;
+      color: white;
+      margin: 0 auto;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+    }
+    .weather-card {
+      background: linear-gradient(135deg, #60a5fa, #3b82f6);
+      color: white;
+    }
+    /* SMALL PIE CHART */
+    #pollution-pie-container {
+      max-width: 220px;
+      margin: 0 auto;
+    }
+  </style>
+</head>
+
+<body class="min-h-screen">
+
+  <!-- Header -->
+  <header class="bg-gradient-to-r from-blue-600 to-blue-800 text-white shadow-xl">
+    <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+      <div class="flex items-center space-x-3">
+        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/>
+        </svg>
+        <h1 class="text-xl font-bold">AirGuard Dehradun</h1>
+      </div>
+      <div class="flex items-center space-x-4">
+        <div class="text-sm text-right">
+          <div id="live-clock" class="font-mono font-semibold"></div>
+          <div class="text-xs opacity-90">Dehradun, UK</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Alert -->
+  <div id="alert-popup" class="fixed inset-0 bg-black bg-opacity-60 z-50 hidden flex items-center justify-center p-4">
+    <div class="card max-w-md w-full p-6 text-center">
+      <h3 class="text-2xl font-bold text-red-600 mb-3">AQI Alert!</h3>
+      <p id="aqi-status-warning" class="text-lg font-semibold mb-2">AQI: --</p>
+      <ul id="precautions-list" class="text-left text-sm mb-4 space-y-1"></ul>
+      <button onclick="document.getElementById('alert-popup').classList.add('hidden')" class="bg-blue-600 text-white px-6 py-2 rounded-full font-bold hover:bg-blue-700">
+        Got it
+      </button>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <div class="max-w-7xl mx-auto px-4 pt-6 pb-12">
+
+    <!-- Navigation -->
+    <div class="flex flex-wrap gap-3 p-3 bg-white rounded-2xl shadow-lg mb-8">
+      <button onclick="location.href='dashboard.html'" class="tab-button active">Dashboard</button>
+      <button onclick="location.href='hotspot.html'" class="tab-button">Hotspots</button>
+      <button onclick="location.href='report.html'" class="tab-button">Report</button>
+      <button onclick="location.href='awareness.html'" class="tab-button">Awareness</button>
+      <button onclick="location.href='signup.html'" class="tab-button">Sign Up</button>
+      <button onclick="location.href='analytics.html'" class="tab-button">Analytics</button>
+      <button onclick="location.href='chatbot.html'" class="tab-button">Chatbot</button>
+    </div>
+
+    <!-- Theme Toggle -->
+    <button id="theme-toggle" class="fixed bottom-6 right-6 bg-gray-800 text-white p-4 rounded-full shadow-xl hover:scale-110 transition">
+      Moon
+    </button>
+
+    <!-- Top Stats -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+      <div class="weather-card card text-center">
+        <p class="text-4xl font-bold">24°C</p>
+        <p class="text-sm mt-1">Partly Cloudy</p>
+      </div>
+      <div class="card text-center">
+        <div class="aqi-circle" id="aqi-circle" style="background: conic-gradient(#10b981 0% 60%, #fbbf24 60% 80%, #ef4444 80% 100%)">
+          <span id="aqi-value">--</span>
+        </div>
+        <p class="mt-3 font-semibold">Live AQI</p>
+      </div>
+      <div class="card text-center">
+        <p class="text-3xl font-bold text-blue-600" id="total-reports-count">0</p>
+        <p class="text-sm text-gray-600">Total Reports</p>
+      </div>
+      <div class="card text-center">
+        <p class="text-3xl font-bold text-orange-600" id="open-reports-count">0</p>
+        <p class="text-sm text-gray-600">Open Cases</p>
+      </div>
+    </div>
+
+    <!-- Search & Filter -->
+    <div class="card mb-6 p-4 flex flex-col md:flex-row gap-3">
+      <input type="text" id="search-input" placeholder="Search location..." class="flex-1 px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+      <select id="status-filter" class="px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <option value="all">All Status</option>
+        <option value="Pending">Pending</option>
+        <option value="In Progress">In Progress</option>
+        <option value="Resolved">Resolved</option>
+      </select>
+      <button id="export-btn" class="bg-gradient-to-r from-green-500 to-emerald-600 text-white px-6 py-3 rounded-xl font-bold hover:from-green-600 hover:to-emerald-700 shadow-md">
+        Export CSV
+      </button>
+    </div>
+
+    <!-- Charts: Line + SMALL Pie -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+      <div class="lg:col-span-2 card">
+        <h3 class="text-lg font-bold mb-4">24-Hour AQI Trend</h3>
+        <canvas id="aqi-trend-chart" height="80"></canvas>
+      </div>
+      <div class="card flex flex-col items-center justify-center">
+        <h3 class="text-lg font-bold mb-3 text-center">Pollution Sources</h3>
+        <div id="pollution-pie-container">
+          <canvas id="pollution-pie-chart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reports -->
+    <h2 class="text-2xl font-bold mb-5 flex items-center">
+      <svg class="w-6 h-6 mr-2 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+      </svg>
+      Recent Reports
+    </h2>
+    <div id="reports-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+  </div>
+
+  <script>
+    // DATA
+    const reports = [
+      { id: 'r1', location: 'Gandhi Park', desc: 'Heavy smoke from waste burning.', status: 'Pending', time: new Date(Date.now() - 3600000), user: 'user123', lat: 30.3175, lng: 78.0322, img: 'https://via.placeholder.com/400x250/f0f0f0/666666?text=Smoke+Evidence' },
+      { id: 'r2', location: 'Clock Tower', desc: 'Traffic causing thick smog.', status: 'In Progress', time: new Date(Date.now() - 7200000), user: 'user456', lat: 30.3188, lng: 78.0312, img: 'https://via.placeholder.com/400x250/f0f0f0/666666?text=Traffic' },
+      { id: 'r3', location: 'Rajpur Road', desc: 'Construction dust cloud.', status: 'Resolved', time: new Date(Date.now() - 10800000), user: 'user789', lat: 30.3341, lng: 78.0562, img: 'https://via.placeholder.com/400x250/f0f0f0/666666?text=Dust' },
+      { id: 'r4', location: 'Doon University', desc: 'Open waste burning near campus.', status: 'Pending', time: new Date(Date.now() - 14400000), user: 'user101', lat: 30.3228, lng: 78.0561, img: 'https://via.placeholder.com/400x250/f0f0f0/666666?text=Waste+Burning' }
+    ];
+
+    const pollutionSources = { 'Vehicular': 60, 'Construction': 25, 'Waste Burning': 15 };
+
+    // LIVE CLOCK
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('live-clock').textContent = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // RENDER REPORT
+    function renderReport(r) {
+      const pri = /smoke|burning/i.test(r.desc) ? 'High' : /dust|construction/i.test(r.desc) ? 'Medium' : 'Low';
+      const priCls = pri === 'High' ? 'priority-high' : pri === 'Medium' ? 'priority-med' : 'priority-low';
+      const time = r.time.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+
+      return `
+        <div class="report-card" onclick="toggleExpand(this)" data-id="${r.id}">
+          <div class="flex justify-between items-start mb-3">
+            <h3 class="font-bold text-lg text-gray-800">${r.location}</h3>
+            <span class="text-xs px-3 py-1 rounded-full ${priCls}">${pri}</span>
+          </div>
+          <p class="text-sm text-gray-700 mb-2">${r.desc}</p>
+          <p class="text-xs text-gray-500 mb-1">By: <span class="font-mono">${r.user}</span></p>
+          <p class="text-xs text-gray-500">${time}</p>
+          <p class="text-sm font-semibold mt-2 ${r.status === 'Resolved' ? 'text-green-600' : r.status === 'Pending' ? 'text-red-600' : 'text-blue-600'}">${r.status}</p>
+
+          <div class="expand-content hidden">
+            <img src="${r.img}" alt="Evidence" class="w-full h-48 object-cover rounded-lg mb-3 border">
+            <div id="map-${r.id}" class="mini-map"></div>
+            <p class="text-xs text-center text-gray-600 mt-1">Lat: ${r.lat}, Lng: ${r.lng}</p>
+          </div>
+        </div>`;
+    }
+
+    function toggleExpand(el) {
+      const content = el.querySelector('.expand-content');
+      content.classList.toggle('hidden');
+      if (!content.classList.contains('hidden') && !content.dataset.map) {
+        setTimeout(() => initMiniMap(el.dataset.id, reports.find(x => x.id === el.dataset.id)), 150);
+        content.dataset.map = 'true';
+      }
+    }
+
+    function initMiniMap(id, r) {
+      const map = L.map(`map-${id}`).setView([r.lat, r.lng], 15);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+      L.marker([r.lat, r.lng]).addTo(map).bindPopup(`<b>${r.location}</b>`).openPopup();
+    }
+
+    // FILTER
+    function filterReports() {
+      const q = document.getElementById('search-input').value.toLowerCase();
+      const s = document.getElementById('status-filter').value;
+      const filtered = reports.filter(r => 
+        (!q || r.location.toLowerCase().includes(q)) &&
+        (s === 'all' || r.status === s)
+      );
+      document.getElementById('reports-container').innerHTML = filtered.map(renderReport).join('');
+    }
+
+    // EXPORT
+    document.getElementById('export-btn').onclick = () => {
+      const csv = ['Location,Description,Status,Time,User,Lat,Lng',
+        ...reports.map(r => `${r.location},"${r.desc}",${r.status},${r.time.toISOString()},${r.user},${r.lat},${r.lng}`)
+      ].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'airguard_reports.csv'; a.click();
+    };
+
+    // CHARTS
+    function initCharts(aqi) {
+      // Trend
+      const trendCtx = document.getElementById('aqi-trend-chart').getContext('2d');
+      const trendData = Array.from({length: 24}, () => Math.floor(Math.random() * 80) + 30);
+      trendData[23] = aqi;
+      new Chart(trendCtx, {
+        type: 'line',
+        data: { labels: Array.from({length: 24}, (_,i) => i+':00'), datasets: [{ label: 'AQI', data: trendData, borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,235,0.1)', fill: true, tension: 0.4 }] },
+        options: { responsive: true, plugins: { legend: { display: false } } }
+      });
+
+      // SMALL PIE CHART
+      const pieCtx = document.getElementById('pollution-pie-chart').getContext('2d');
+      new Chart(pieCtx, {
+        type: 'doughnut',
+        data: {
+          labels: Object.keys(pollutionSources),
+          datasets: [{
+            data: Object.values(pollutionSources),
+            backgroundColor: ['#ef4444', '#f59e0b', '#10b981'],
+            borderWidth: 2,
+            borderColor: '#fff'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { padding: 15, font: { size: 11 } } }
+          }
+        }
+      });
+    }
+
+    // THEME
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      const isDark = !document.body.classList.contains('dark-mode');
+      if (isDark) {
+        document.body.style.background = 'linear-gradient(to bottom, #111827, #1f2937)';
+        document.body.classList.add('dark-mode');
+      } else {
+        document.body.style.background = 'linear-gradient(to bottom, #f0f9ff, #e0f2fe)';
+        document.body.classList.remove('dark-mode');
+      }
+      localStorage.setItem('theme', isDark ? 'dark' : 'light');
+      document.getElementById('theme-toggle').textContent = isDark ? 'Sun' : 'Moon';
+    });
+
+    // INIT
+    (function () {
+      const saved = localStorage.getItem('theme');
+      if (saved === 'dark') {
+        document.body.style.background = 'linear-gradient(to bottom, #111827, #1f2937)';
+        document.body.classList.add('dark-mode');
+        document.getElementById('theme-toggle').textContent = 'Sun';
+      }
+
+      const aqi = Math.random() < 0.35 ? Math.floor(Math.random() * 180) + 120 : Math.floor(Math.random() * 70) + 30;
+      document.getElementById('aqi-value').textContent = aqi;
+
+      if (aqi > 140) { 
+    document.getElementById('aqi-status-warning').textContent = `AQI: ${aqi} (Unhealthy)`;
+    document.getElementById('precautions-list').innerHTML = '<li>Reduce outdoor time</li><li>Wear N95 mask</li><li>Keep windows closed</li>';
+    document.getElementById('alert-popup').classList.remove('hidden');
+
+    // Send webhook to Make
+    fetch("https://hook.eu2.make.com/jvowd5d16cny1hc94xn2ojv3y4v7q9f1", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            aqi: aqi,
+            message: "AQI Alert! Level is unhealthy.",
+            time: new Date().toISOString()
+        })
+    })
+    .then(res => console.log("Webhook sent", res))
+    .catch(err => console.error("Webhook error:", err));
+}
+
+      document.getElementById('total-reports-count').textContent = reports.length;
+      document.getElementById('open-reports-count').textContent = reports.filter(r => r.status !== 'Resolved').length;
+      document.getElementById('reports-container').innerHTML = reports.map(renderReport).join('');
+      initCharts(aqi);
+
+      document.getElementById('search-input').addEventListener('input', filterReports);
+      document.getElementById('status-filter').addEventListener('change', filterReports);
+
+      // Load Leaflet
+      const link = document.createElement('link');
+      link.rel = 'stylesheet'; link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+      document.head.appendChild(link);
+      const script = document.createElement('script');
+      script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+      document.head.appendChild(script);
+    })();
+  </script>
+</body>
+</html>

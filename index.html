@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Air Pollution Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; animation: fadeIn 0.5s ease-in; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .aqi-circle { width: 120px; height: 120px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: bold; color: white; margin: 0 auto; box-shadow: 0 8px 25px rgba(0,0,0,0.2); }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-cyan-50 min-h-screen flex items-center justify-center p-4">
+  <div class="text-center p-10 bg-white rounded-3xl shadow-2xl max-w-lg mx-auto">
+    <h1 class="text-4xl font-bold text-blue-600 mb-3">Air Pollution Tracker</h1>
+    <p class="text-gray-600 mb-6">Real-time AQI, Reporting & Health Awareness</p>
+
+    <!-- Live AQI -->
+    <div class="mb-6">
+      <div class="aqi-circle" style="background: conic-gradient(#10b981 0% 60%, #fbbf24 60% 80%, #ef4444 80% 100%)">
+        <span>78</span>
+      </div>
+      <p class="mt-2 font-bold text-lg">Live AQI: 78</p>
+      <p class="text-sm text-orange-600 font-medium">Moderate – Sensitive groups should limit outdoor activity</p>
+    </div>
+
+    <button onclick="location.href='dashboard.html'" 
+            class="bg-blue-600 text-white px-8 py-3 rounded-full font-bold hover:bg-blue-700 transition transform hover:scale-105 shadow-lg mb-4">
+      Open Dashboard
+    </button>
+
+    <!-- Health Tips Button -->
+    <button id="health-tips" class="bg-green-600 text-white px-6 py-2 rounded-full font-semibold hover:bg-green-700 transition flex items-center mx-auto">
+      <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+      Health Tips
+    </button>
+  </div>
+
+  <!-- Health Tips Modal -->
+  <div id="health-modal" class="fixed inset-0 bg-black bg-opacity-60 hidden flex items-center justify-center z-50 p-4">
+    <div class="bg-white p-8 rounded-2xl max-w-md w-full shadow-2xl">
+      <h2 class="text-2xl font-bold text-green-600 mb-4">Health Tips for Clean Air</h2>
+      <ul class="list-disc pl-6 space-y-3 text-gray-700">
+        <li><strong>Wear N95 mask</strong> outdoors in high AQI</li>
+        <li><strong>Avoid exercise</strong> between 11 AM - 4 PM</li>
+        <li><strong>Use air purifier</strong> with HEPA filter at home</li>
+        <li><strong>Keep windows closed</strong> during peak pollution</li>
+        <li><strong>Drink warm water</strong> & eat Vitamin C rich foods</li>
+        <li><strong>Plant indoor plants</strong> like Snake Plant, Areca Palm</li>
+      </ul>
+      <button onclick="document.getElementById('health-modal').classList.add('hidden')" 
+              class="mt-6 w-full bg-green-600 text-white py-2 rounded-lg font-bold hover:bg-green-700">
+        Got it! Thanks
+      </button>
+    </div>
+  </div>
+
+  <script>
+    document.getElementById('health-tips').addEventListener('click', () => {
+      document.getElementById('health-modal').classList.remove('hidden');
+    });
+  </script>
+</body>
+</html>

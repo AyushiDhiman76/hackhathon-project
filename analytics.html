@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Analytics – Air Pollution Tracker</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* --- Core CSS for structure, themes, and cards --- */
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            transition: background-color 0.3s, color 0.3s;
+        }
+        /* Card Styling */
+        
+        .card {
+            background-color: white;
+            padding: 1.5rem;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            transition: background-color 0.3s, box-shadow 0.3s;
+        }
+        /* Navigation Button Styling */
+        
+        .tab-button {
+            background-color: transparent;
+            color: #6B7280;
+            /* Neutral Gray */
+            transition: background-color 0.2s, color 0.2s;
+            border: 2px solid transparent;
+        }
+        
+        .tab-button.active {
+            background-color: #3B82F6;
+            /* Blue-600 */
+            color: white;
+            box-shadow: 0 4px 6px -1px rgba(59, 130, 246, 0.5);
+            /* Blue shadow */
+        }
+        /* Dark Theme Styles */
+        
+        .dark-theme {
+            background-color: #1F2937;
+            /* Dark Gray background */
+            color: #E5E7EB;
+            /* Light Gray text */
+        }
+        
+        .dark-theme .card {
+            background-color: #374151;
+            /* Slightly lighter dark card */
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3), 0 4px 6px -2px rgba(0, 0, 0, 0.2);
+        }
+        
+        .dark-theme .tab-button {
+            color: #9CA3AF;
+            /* Muted light gray */
+        }
+        
+        .dark-theme .tab-button.active {
+            background-color: #2563EB;
+            /* Darker Blue-700 */
+        }
+        
+        .dark-theme .text-blue-600 {
+            color: #60A5FA;
+            /* Lighter blue for headers */
+        }
+        /* This class ensures the container becomes dark in dark mode */
+        
+        .dark-theme div[class*="bg-white"] {
+            background-color: #374151 !important;
+        }
+        
+        .dark-theme .text-gray-900 {
+            color: #E5E7EB;
+        }
+        
+        .dark-theme .text-blue-600 {
+            color: #60A5FA;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-100 text-gray-800">
+
+    <!-- Header Block -->
+    <header class="bg-white shadow-md sticky top-0 z-10">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="text-2xl font-bold text-blue-600 flex items-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.973A3 3 0 0012 9H7m4.47-11.47a.75.75 0 00-1.06 0L3 12.94V21h8.06l6.47-6.47a.75.75 0 000-1.06l-6.47-6.47zM12 9a1 1 0 011-1h4a1 1 0 110 2h-4a1 1 0 01-1-1z" />
+            </svg> AirTrack Analytics
+            </div>
+            <nav>
+                <a href="index.html" class="text-gray-600 hover:text-blue-600 mx-2">Home</a>
+            </nav>
+        </div>
+    </header>
+    <!-- End Header Block -->
+
+    <div class="container mx-auto px-4 pt-12">
+        <!-- Navigation Tabs -->
+        <div class="flex justify-center my-8 space-x-2 md:space-x-4 p-2 card rounded-xl shadow-md">
+            <button onclick="location.href='dashboard.html'" class="tab-button flex-1 py-3 px-4 rounded-lg font-semibold">Dashboard</button>
+            <button onclick="location.href='hotspots.html'" class="tab-button flex-1 py-3 px-4 rounded-lg font-semibold">Hotspots Map</button>
+            <button onclick="location.href='report.html'" class="tab-button flex-1 py-3 px-4 rounded-lg font-semibold">Report</button>
+            <button onclick="location.href='awareness.html'" class="tab-button flex-1 py-3 px-4 rounded-lg font-semibold">Awareness</button>
+            <button onclick="location.href='signup.html'" class="tab-button flex-1 py-3 px-4 rounded-lg font-semibold">Sign Up</button>
+            <button onclick="location.href='analytics.html'" class="tab-button active flex-1 py-3 px-4 rounded-lg font-semibold">Analytics</button>
+        </div>
+        <!-- End Navigation Tabs -->
+
+        <!-- Theme Toggle -->
+        <button id="theme-toggle" class="fixed bottom-6 right-6 z-50 bg-gray-900 text-white p-3 rounded-full shadow-lg hover:scale-110 transition-transform">
+        🌙 Moon
+    </button>
+        <!-- End Theme Toggle -->
+
+        <div class="p-8 card">
+            <h1 class="text-3xl md:text-4xl font-extrabold text-center mb-10 text-blue-600">
+                📊 Platform Performance & Growth
+            </h1>
+
+            <!-- Key Metrics Section -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+                <!-- Total Users -->
+                <div class="p-5 bg-blue-100 dark:bg-blue-900 rounded-xl shadow-lg border-b-4 border-blue-500 text-center">
+                    <p class="text-xs font-medium uppercase text-blue-600 dark:text-blue-200">Total Users</p>
+                    <p class="text-3xl md:text-4xl font-bold mt-1 text-gray-900 dark:text-white" id="metric-users">1.2K</p>
+                </div>
+                <!-- Total Alerts -->
+                <div class="p-5 bg-red-100 dark:bg-red-900 rounded-xl shadow-lg border-b-4 border-red-500 text-center">
+                    <p class="text-xs font-medium uppercase text-red-600 dark:text-red-200">Alerts Sent</p>
+                    <p class="text-3xl md:text-4xl font-bold mt-1 text-gray-900 dark:text-white" id="metric-alerts">4,580</p>
+                </div>
+                <!-- Conversion Rate -->
+                <div class="p-5 bg-green-100 dark:bg-green-900 rounded-xl shadow-lg border-b-4 border-green-500 text-center">
+                    <p class="text-xs font-medium uppercase text-green-600 dark:text-green-200">Weekly Active Rate</p>
+                    <p class="text-3xl md:text-4xl font-bold mt-1 text-gray-900 dark:text-white" id="metric-active">58%</p>
+                </div>
+                <!-- New Users This Week -->
+                <div class="p-5 bg-yellow-100 dark:bg-yellow-900 rounded-xl shadow-lg border-b-4 border-yellow-500 text-center">
+                    <p class="text-xs font-medium uppercase text-yellow-600 dark:text-yellow-200">New Users (7 Days)</p>
+                    <p class="text-3xl md:text-4xl font-bold mt-1 text-gray-900 dark:text-white" id="metric-new"> +120</p>
+                </div>
+            </div>
+            <!-- End Key Metrics Section -->
+
+
+            <!-- Chart 1 & 2: Sign-ups (Bar) & Alerts (Line) -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+                <div class="p-6 bg-white dark:bg-gray-700 rounded-xl shadow-inner h-96">
+                    <h3 class="text-lg font-semibold text-gray-900 dark:text-white text-center mb-4">Daily Sign‑ups (Growth)</h3>
+                    <!-- Fixed height class h-72 for shorter graph -->
+                    <canvas id="signups-chart" class="h-72"></canvas>
+                </div>
+                <div class="p-6 bg-white dark:bg-gray-700 rounded-xl shadow-inner h-96">
+                    <h3 class="text-lg font-semibold text-gray-900 dark:text-white text-center mb-4">Daily Alerts Sent (Activity)</h3>
+                    <!-- Fixed height class h-72 for shorter graph -->
+                    <canvas id="alerts-chart" class="h-72"></canvas>
+                </div>
+            </div>
+
+            <!-- Chart 3: Combined Line/Bar for deeper analysis -->
+            <div class="p-6 bg-white dark:bg-gray-700 rounded-xl shadow-inner h-96">
+                <h3 class="text-lg font-semibold text-gray-900 dark:text-white text-center mb-4">User Engagement: Sign-ins vs. New Sign-ups</h3>
+                <!-- Fixed height class h-72 for shorter graph -->
+                <canvas id="engagement-chart" class="h-72"></canvas>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // Mock data for the hackathon
+        const analyticsData = {
+            // Dates for X-axis
+            dates: ['2025-09-01', '2025-09-02', '2025-09-03', '2025-09-04', '2025-09-05', '2025-09-06', '2025-09-07'],
+            // Chart 1 Data
+            signups: [15, 20, 25, 35, 30, 45, 50],
+            // Chart 2 Data
+            alerts: [150, 180, 220, 250, 280, 310, 350],
+            // Chart 3 Data - New metric for deeper analysis
+            signins: [100, 120, 140, 160, 180, 200, 220],
+        };
+
+        // Global object to store chart instances for destruction/redrawing
+        let chartInstances = {};
+
+        // Custom Chart.js Plugin to set the canvas background color explicitly
+        const chartBackgroundPlugin = {
+            id: 'customCanvasBackgroundColor',
+            beforeDraw: (chart, args, options) => {
+                const isDark = document.body.classList.contains('dark-theme');
+                // Use pure white for light theme, or the dark card color for dark theme
+                const color = isDark ? options.darkColor : options.lightColor;
+
+                const ctx = chart.canvas.getContext('2d');
+                ctx.save();
+                ctx.fillStyle = color;
+                ctx.fillRect(0, 0, chart.width, chart.height);
+                ctx.restore();
+            }
+        };
+        // Register the plugin globally before any charts are created
+        Chart.register(chartBackgroundPlugin);
+
+
+        /**
+         * Returns the appropriate text color based on the current theme for Chart.js elements.
+         */
+        function getChartTextColor() {
+            return document.body.classList.contains('dark-theme') ? '#E5E7EB' : '#374151'; // Light Gray vs Dark Gray
+        }
+
+        /**
+         * Renders a single Chart.js graph based on ID, label, and color.
+         */
+        function renderChart(id, label, dataSet, chartType, color, textColor) {
+            const ctx = document.getElementById(id).getContext('2d');
+
+            // Destroy existing chart instance if it exists
+            if (chartInstances[id]) {
+                chartInstances[id].destroy();
+            }
+
+            chartInstances[id] = new Chart(ctx, {
+                type: chartType,
+                data: {
+                    labels: analyticsData.dates,
+                    datasets: [{
+                        label: label,
+                        data: dataSet,
+                        backgroundColor: color + '40', // 25% opacity for fill
+                        borderColor: color,
+                        borderWidth: 2,
+                        tension: 0.4, // Smooth curve for line charts
+                        fill: chartType === 'line' // Fill area under line
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        customCanvasBackgroundColor: {
+                            lightColor: '#FFFFFF', // Ensures pure white chart background in light mode
+                            darkColor: '#374151', // Matches card background in dark mode
+                        },
+                        legend: {
+                            display: false,
+                            labels: {
+                                color: textColor
+                            } // Dynamic color for legend text
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                color: textColor
+                            }, // Dynamic color for Y-axis ticks
+                            // Ensure subtle grid lines in light mode (very light gray)
+                            grid: {
+                                color: document.body.classList.contains('dark-theme') ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)'
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                color: textColor
+                            }, // Dynamic color for X-axis ticks
+                            // Ensure subtle grid lines in light mode (very light gray)
+                            grid: {
+                                color: document.body.classList.contains('dark-theme') ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)'
+                            }
+                        }
+                    }
+                }
+            });
+            return chartInstances[id];
+        }
+
+        /**
+         * Renders the more complex, impressive mixed chart (Engagement).
+         */
+        function renderEngagementChart(textColor) {
+            const id = 'engagement-chart';
+            const ctx = document.getElementById(id).getContext('2d');
+
+            // Destroy existing chart instance if it exists
+            if (chartInstances[id]) {
+                chartInstances[id].destroy();
+            }
+
+            chartInstances[id] = new Chart(ctx, {
+                type: 'bar', // Base type is bar for signups
+                data: {
+                    labels: analyticsData.dates,
+                    datasets: [{
+                        // Signups (Bar)
+                        label: 'New Sign-ups',
+                        data: analyticsData.signups,
+                        backgroundColor: '#3B82F6', // Blue
+                        borderColor: '#3B82F6',
+                        order: 2, // Put the bar chart behind the line chart
+                    }, {
+                        // Sign-ins (Line)
+                        label: 'Daily Sign-ins (Active Use)',
+                        data: analyticsData.signins,
+                        backgroundColor: 'transparent',
+                        borderColor: '#10B981', // Green
+                        borderWidth: 3,
+                        type: 'line', // Override to a line chart
+                        tension: 0.4,
+                        fill: false,
+                        order: 1, // Put the line chart in front
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        customCanvasBackgroundColor: {
+                            lightColor: '#FFFFFF', // Ensures pure white chart background in light mode
+                            darkColor: '#374151', // Matches card background in dark mode
+                        },
+                        legend: {
+                            display: true,
+                            position: 'bottom',
+                            labels: {
+                                color: textColor
+                            } // Dynamic color for legend text
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                color: textColor
+                            }, // Dynamic color for Y-axis ticks
+                            grid: {
+                                color: document.body.classList.contains('dark-theme') ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)'
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                color: textColor
+                            }, // Dynamic color for X-axis ticks
+                            grid: {
+                                color: document.body.classList.contains('dark-theme') ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)'
+                            }
+                        }
+                    }
+                }
+            });
+            return chartInstances[id];
+        }
+
+        /**
+         * Main function to draw or redraw all charts with the current theme settings.
+         */
+        function drawAllCharts() {
+            const textColor = getChartTextColor();
+
+            renderChart('signups-chart', 'Daily Sign-ups', analyticsData.signups, 'bar', '#3B82F6', textColor);
+            renderChart('alerts-chart', 'Daily Alerts Sent', analyticsData.alerts, 'line', '#EF4444', textColor);
+            renderEngagementChart(textColor);
+        }
+
+
+        // --- Theme Toggle Logic ---
+        document.getElementById('theme-toggle').addEventListener('click', () => {
+            document.body.classList.toggle('dark-theme');
+            const dark = document.body.classList.contains('dark-theme');
+            localStorage.setItem('theme', dark ? 'dark' : 'light');
+            document.getElementById('theme-toggle').innerHTML = dark ? '☀️ Sun' : '🌙 Moon';
+            // Redraw charts immediately after theme change
+            drawAllCharts();
+        });
+
+        // Apply theme and draw charts on load
+        window.onload = function() {
+            const savedTheme = localStorage.getItem('theme');
+
+            if (savedTheme === 'dark') {
+                document.body.classList.add('dark-theme');
+                document.getElementById('theme-toggle').innerHTML = '☀️ Sun';
+            } else {
+                // Explicitly remove dark-theme if needed and set button to Moon for light theme
+                document.body.classList.remove('dark-theme');
+                document.getElementById('theme-toggle').innerHTML = '🌙 Moon';
+            }
+
+            // Draw charts after the correct theme is established
+            drawAllCharts();
+        }
+    </script>
+</body>
+
+</html>

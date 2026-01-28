@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Chatbot – Air Pollution Tracker</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Sans+Tamil:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', 'Noto Sans Devanagari', 'Noto Sans Tamil', 'Noto Sans Telugu', 'Noto Sans Bengali', sans-serif; background: linear-gradient(to bottom, #dbeafe, #bfdbfe); }
+    .tab-button { padding: 0.75rem 1.5rem; font-weight: 600; border-radius: 12px; background: #f8fafc; transition: all 0.3s; }
+    .tab-button:hover { background: #bfdbfe; color: #1d4ed8; }
+    .tab-button.active { background: linear-gradient(to right, #3b82f6, #1d4ed8); color: white; }
+    .message-bubble { max-width: 75%; padding: 0.75rem 1rem; border-radius: 1rem; margin-bottom: 0.75rem; }
+    .user-bubble { background: #1d4ed8; color: white; }
+    .bot-bubble { background: #dbeafe; color: #1e293b; }
+    .typing span { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; margin: 0 2px; animation: typing 1s infinite; }
+    .typing span:nth-child(2) { animation-delay: 0.2s; }
+    .typing span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes typing { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+    .voice-btn { width: 60px; height: 60px; border-radius: 50%; background: #dc2626; color: white; box-shadow: 0 4px 15px rgba(220, 38, 38, 0.4); transition: all 0.3s; }
+    .voice-btn:hover { transform: scale(1.1); background: #b91c1c; }
+    .voice-btn.listening { background: #10b981; animation: pulse 1.5s infinite; }
+    @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); } 70% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); } 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); } }
+    .lang-select { background: white; border: 2px solid #3b82f6; color: #1d4ed8; font-weight: 600; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-gradient-to-r from-blue-600 to-blue-800 text-white shadow-xl sticky top-0 z-10">
+    <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+      <div class="flex items-center space-x-3">
+        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+        <div>
+          <h1 class="text-xl font-bold">BreatheEasy Bot</h1>
+          <p class="text-xs">Voice + Text Chat</p>
+        </div>
+      </div>
+      <span id="welcome-user" class="text-sm bg-white bg-opacity-20 px-3 py-1 rounded-full"></span>
+    </div>
+  </header>
+
+  <!-- Navigation -->
+  <div class="max-w-7xl mx-auto px-4 pt-4">
+    <div class="flex flex-wrap gap-2 p-3 bg-white rounded-2xl shadow-lg mb-6">
+      <button onclick="location.href='dashboard.html'" class="tab-button">Dashboard</button>
+      <button onclick="location.href='hotspot.html'" class="tab-button">Hotspots</button>
+      <button onclick="location.href='report.html'" class="tab-button">Report</button>
+      <button onclick="location.href='awareness.html'" class="tab-button">Awareness</button>
+      <button onclick="location.href='signup.html'" class="tab-button">Sign Up</button>
+      <button onclick="location.href='analytics.html'" class="tab-button">Analytics</button>
+      <button class="tab-button active">Chatbot</button>
+    </div>
+  </div>
+
+  <!-- LANGUAGE SELECTOR -->
+  <div class="max-w-4xl mx-auto px-4 mb-4">
+    <div class="bg-white p-3 rounded-xl shadow-md flex items-center justify-between">
+      <span class="text-sm font-medium text-blue-700">Choose Language / भाषा चुनें:</span>
+      <select id="lang-select" class="lang-select px-4 py-2 rounded-lg text-sm">
+        <option value="en">English</option>
+        <option value="hi">हिंदी (Hindi)</option>
+        <option value="ta">தமிழ் (Tamil)</option>
+        <option value="te">తెలుగు (Telugu)</option>
+        <option value="bn">বাংলা (Bengali)</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- VOICE BUTTON -->
+  <button id="voice-btn" class="fixed bottom-6 right-6 voice-btn flex items-center justify-center shadow-2xl hover:scale-110 transition z-40">
+    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg>
+  </button>
+
+  <!-- Chat Container -->
+  <div class="max-w-4xl mx-auto px-4 flex-1 flex flex-col">
+    <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-3 bg-white rounded-xl shadow-inner">
+      <!-- Messages -->
+    </div>
+
+    <!-- Typing Indicator -->
+    <div id="typing-indicator" class="p-3 flex justify-start hidden">
+      <div class="bot-bubble message-bubble flex items-center space-x-1">
+        <span class="typing"></span><span class="typing"></span><span class="typing"></span>
+      </div>
+    </div>
+
+    <!-- Input -->
+    <form id="chat-form" class="flex items-center space-x-2 mt-4 p-3 bg-white rounded-xl shadow-lg">
+      <input type="text" id="user-input" placeholder="Type or press mic..." class="flex-1 p-3 rounded-full border border-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-500" autocomplete="off">
+      <button type="submit" class="bg-blue-600 text-white p-3 rounded-full hover:bg-blue-700 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+      </button>
+    </form>
+  </div>
+
+  <!-- Voice Status -->
+  <div id="voice-status" class="fixed bottom-24 right-6 bg-black text-white px-4 py-2 rounded-full text-sm hidden">
+    Listening...
+  </div>
+
+  <footer class="bg-white p-4 text-center text-gray-600 mt-8 shadow-md">
+    © 2025 Air Pollution Tracker | Team Novices
+  </footer>
+
+  <!-- MULTI-LANGUAGE + VOICE CHATBOT SCRIPT -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const chatForm = document.getElementById('chat-form');
+      const userInput = document.getElementById('user-input');
+      const chatMessages = document.getElementById('chat-messages');
+      const typingIndicator = document.getElementById('typing-indicator');
+      const welcomeUser = document.getElementById('welcome-user');
+      const voiceBtn = document.getElementById('voice-btn');
+      const voiceStatus = document.getElementById('voice-status');
+      const langSelect = document.getElementById('lang-select');
+
+      let userName = localStorage.getItem('userName') || 'Friend';
+      let currentLang = 'en';
+      let recognition = null;
+      let isListening = false;
+
+      // Language Config
+      const languages = {
+        en: { code: 'en-IN', name: 'English', flag: 'GB' },
+        hi: { code: 'hi-IN', name: 'हिंदी', flag: 'IN' },
+        ta: { code: 'ta-IN', name: 'தமிழ்', flag: 'IN' },
+        te: { code: 'te-IN', name: 'తెలుగు', flag: 'IN' },
+        bn: { code: 'bn-IN', name: 'বাংলা', flag: 'BD' }
+      };
+
+      // Update UI on language change
+      langSelect.addEventListener('change', (e) => {
+        currentLang = e.target.value;
+        const lang = languages[currentLang];
+        userInput.placeholder = `Type in ${lang.name} or press mic...`;
+        addBotMessage(getWelcomeMessage(currentLang));
+        if (recognition) {
+          recognition.lang = lang.code;
+        }
+      });
+
+      // Initialize
+      welcomeUser.textContent = `Hi, ${userName}!`;
+      addBotMessage(getWelcomeMessage('en'));
+
+      // Web Speech API
+      if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        recognition = new SpeechRecognition();
+        recognition.lang = languages.en.code;
+        recognition.interimResults = false;
+
+        recognition.onresult = (event) => {
+          const transcript = event.results[0][0].transcript;
+          userInput.value = transcript;
+          voiceStatus.classList.add('hidden');
+          voiceBtn.classList.remove('listening');
+          isListening = false;
+          sendMessage(transcript);
+        };
+
+        recognition.onerror = () => {
+          voiceStatus.classList.add('hidden');
+          voiceBtn.classList.remove('listening');
+          isListening = false;
+          addBotMessage("Voice not recognized. Try again!");
+        };
+
+        recognition.onend = () => {
+          voiceStatus.classList.add('hidden');
+          voiceBtn.classList.remove('listening');
+          isListening = false;
+        };
+      }
+
+      // Voice Button
+      voiceBtn.addEventListener('click', () => {
+        if (!recognition) return alert("Voice not supported!");
+        if (isListening) {
+          recognition.stop();
+        } else {
+          recognition.lang = languages[currentLang].code;
+          recognition.start();
+          isListening = true;
+          voiceBtn.classList.add('listening');
+          voiceStatus.classList.remove('hidden');
+          voiceStatus.textContent = `Listening in ${languages[currentLang].name}...`;
+        }
+      });
+
+      // Text Submit
+      chatForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        let message = userInput.value.trim();
+        if (!message) return;
+        sendMessage(message);
+        userInput.value = '';
+      });
+
+      function sendMessage(text) {
+        addUserMessage(text);
+        showTyping(true);
+        setTimeout(() => {
+          showTyping(false);
+          const response = getResponse(text.toLowerCase(), currentLang, userName);
+          addBotMessage(response);
+        }, 1200);
+      }
+
+      function addUserMessage(text) {
+        const msg = `<div class="flex justify-end"><div class="user-bubble message-bubble"><p class="text-sm">${text}</p></div></div>`;
+        chatMessages.insertAdjacentHTML('beforeend', msg);
+        scrollChat();
+      }
+
+      function addBotMessage(text) {
+        const msg = `<div class="flex justify-start"><div class="bot-bubble message-bubble"><p class="text-sm">${text}</p></div></div>`;
+        chatMessages.insertAdjacentHTML('beforeend', msg);
+        scrollChat();
+      }
+
+      function scrollChat() {
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+      }
+
+      function showTyping(show) {
+        typingIndicator.classList.toggle('hidden', !show);
+      }
+
+      // MULTI-LANGUAGE RESPONSES
+      function getWelcomeMessage(lang) {
+        const welcomes = {
+          en: `Hello ${userName}! Ask me about air quality in any language!`,
+          hi: `नमस्ते ${userName}! हवा की गुणवत्ता के बारे में पूछें!`,
+          ta: `வணக்கம் ${userName}! காற்று தரம் பற்றி கேளுங்கள்!`,
+          te: `హాయ్ ${userName}! గాలి నాణ్యత గురించి అడగండి!`,
+          bn: `হ্যালো ${userName}! বায়ুর গুণমান সম্পর্কে জিজ্ঞাসা করুন!`
+        };
+        return welcomes[lang] || welcomes.en;
+      }
+
+      function getResponse(query, lang, name) {
+        const responses = {
+          en: {
+            aqi: `${name}, current AQI is <strong>78 (Moderate)</strong>. Check Dashboard!`,
+            mask: `Yes ${name}! Wear <strong>N95 mask</strong> when AQI > 100.`,
+            exercise: `Avoid exercise between <strong>11 AM - 4 PM</strong>, ${name}.`,
+            default: `Great question, ${name}! Check <strong>Awareness</strong> page.`
+          },
+          hi: {
+            aqi: `${name}, अभी AQI <strong>78 (मध्यम)</strong> है। Dashboard देखें!`,
+            mask: `हाँ ${name}! AQI > 100 हो तो <strong>N95 मास्क</strong> पहनें।`,
+            exercise: `दोपहर <strong>11 से 4 बजे</strong> व्यायाम न करें, ${name}।`,
+            default: `अच्छा सवाल, ${name}! <strong>Awareness</strong> पेज देखें।`
+          },
+          ta: {
+            aqi: `${name}, தற்போது AQI <strong>78 (மிதமான)</strong>. Dashboard பாருங்கள்!`,
+            mask: `ஆம் ${name}! AQI > 100 ஆக இருந்தால் <strong>N95 மாஸ்க்</strong> அணியுங்கள்।`,
+            exercise: `<strong>11 மணி முதல் 4 மணி</strong> வரை உடற்பயிற்சி தவிர்க்கவும், ${name}.`,
+            default: `நல்ல கேள்வி, ${name}! <strong>Awareness</strong> பக்கத்தை பாருங்கள்।`
+          },
+          te: {
+            aqi: `${name}, ప్రస్తుత AQI <strong>78 (మోస్తరు)</strong>. Dashboard చూడండి!`,
+            mask: `అవును ${name}! AQI > 100 అయితే <strong>N95 మాస్క్</strong> ధరించండి।`,
+            exercise: `<strong>11 నుండి 4 గంటల</strong> మధ్య వ్యాయామం చేయవద్దు, ${name}.`,
+            default: `మంచి ప్రశ్న, ${name}! <strong>Awareness</strong> పేజీ చూడండి।`
+          },
+          bn: {
+            aqi: `${name}, বর্তমান AQI <strong>78 (মাঝারি)</strong>। Dashboard দেখুন!`,
+            mask: `হ্যাঁ ${name}! AQI > 100 হলে <strong>N95 মাস্ক</strong> পরুন।`,
+            exercise: `<strong>সকাল ১১টা থেকে বিকেল ৪টা</strong> ব্যায়াম করবেন না, ${name}।`,
+            default: `ভালো প্রশ্ন, ${name}! <strong>Awareness</strong> পেজ দেখুন।`
+          }
+        };
+
+        const res = responses[lang] || responses.en;
+        if (query.includes('aqi') || query.includes('air') || query.includes('प्रदूषण') || query.includes('காற்று') || query.includes('గాలి') || query.includes('বায়ু')) return res.aqi;
+        if (query.includes('mask') || query.includes('मास्क') || query.includes('மாஸ்க்') || query.includes('మాస్క్') || query.includes('মাস্ক')) return res.mask;
+        if (query.includes('exercise') || query.includes('व्यायाम') || query.includes('உடற்பயிற்சி') || query.includes('వ్యాయామం') || query.includes('ব্যায়াম')) return res.exercise;
+        return res.default;
+      }
+    });
+  </script>
+</body>
+</html>
